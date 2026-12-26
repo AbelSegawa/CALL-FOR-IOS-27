@@ -210,4 +210,235 @@ struct ContentView: View {
                                 )
                                 .frame(width: 100, height: 100)
                                 .scaleEffect(liquidScale)
-                                .rotationEffect
+                                .rotationEffect(.degrees(animateBlob1 ? 360 : 0))
+                                .blur(radius: 1)
+                            
+                            Image(systemName: "drop.bubble.fill")
+                                .font(.system(size: 42))
+                                .foregroundStyle(
+                                    LinearGradient(
+                                        colors: [.white, .cyan.opacity(0.9)],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                                .shadow(color: .cyan.opacity(0.6), radius: 12)
+                        }
+                        
+                        VStack(spacing: 8) {
+                            Text("CALL")
+                                .font(.system(size: 38, weight: .black, design: .rounded))
+                                .tracking(6)
+                                .foregroundStyle(
+                                    LinearGradient(
+                                        colors: [.white, .white.opacity(0.8)],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                            
+                            Text("FOR IOS 27")
+                                .font(.system(size: 14, weight: .bold, design: .rounded))
+                                .tracking(4)
+                                .foregroundColor(.cyan)
+                        }
+                        
+                        Spacer()
+                        
+                        // Creator Tag Glass Panel
+                        if showCreatorText {
+                            VStack(spacing: 6) {
+                                Text("MADE BY")
+                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                                    .tracking(4)
+                                    .foregroundColor(.white.opacity(0.5))
+                                
+                                Text("ABEL SSEGAWA")
+                                    .font(.system(size: 20, weight: .heavy, design: .rounded))
+                                    .tracking(2)
+                                    .foregroundStyle(
+                                        LinearGradient(
+                                            colors: [.white, .orange, .cyan],
+                                            startPoint: .leading,
+                                            endPoint: .trailing
+                                        )
+                                    )
+                                    .shadow(color: .orange.opacity(0.3), radius: 8)
+                            }
+                            .padding(.horizontal, 24)
+                            .padding(.vertical, 14)
+                            .background(
+                                RoundedRectangle(cornerRadius: 16)
+                                    .fill(.white.opacity(0.06))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 16)
+                                            .stroke(.white.opacity(0.18), lineWidth: 1)
+                                    )
+                            )
+                            .transition(.asymmetric(
+                                insertion: .scale(scale: 0.85).combined(with: .opacity),
+                                removal: .opacity
+                            ))
+                        }
+                        
+                        // Liquid Progress Bar
+                        ZStack(alignment: .leading) {
+                            Capsule()
+                                .fill(.white.opacity(0.1))
+                                .frame(width: 180, height: 6)
+                            Capsule()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [.cyan, .orange],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                )
+                                .frame(width: 180 * launchProgress, height: 6)
+                                .shadow(color: .cyan.opacity(0.5), radius: 4)
+                        }
+                        .padding(.top, 10)
+                        .padding(.bottom, 40)
+                    }
+                }
+                .onAppear {
+                    triggerHapticNotification()
+                    
+                    withAnimation(.spring(response: 1.2, dampingFraction: 0.6)) {
+                        liquidScale = 1.0
+                    }
+                    
+                    withAnimation(.easeIn(duration: 0.5).delay(0.4)) {
+                        showCreatorText = true
+                    }
+                    
+                    withAnimation(.linear(duration: 2.2)) {
+                        launchProgress = 1.0
+                    }
+                    
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                        withAnimation(.spring(response: 0.7, dampingFraction: 0.8)) {
+                            isLaunching = false
+                            appLoaded = true
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Dynamic Button Sizing
+    func buttonWidth() -> CGFloat {
+        let screenWidth = UIScreen.main.bounds.width > 0 ? UIScreen.main.bounds.width : 390
+        return (screenWidth - (5 * 12)) / 4
+    }
+
+    // Liquid Glass Colors
+    func glassFill(_ button: String) -> LinearGradient {
+        if ["÷", "×", "-", "+", "="].contains(button) {
+            return LinearGradient(
+                colors: [Color.orange.opacity(0.55), Color.pink.opacity(0.35)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
+        } else if ["C", "±", "%"].contains(button) {
+            return LinearGradient(
+                colors: [Color.cyan.opacity(0.45), Color.teal.opacity(0.25)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
+        } else {
+            return LinearGradient(
+                colors: [Color.white.opacity(0.14), Color.white.opacity(0.04)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
+        }
+    }
+
+    func textColor(_ button: String) -> Color {
+        if ["÷", "×", "-", "+", "="].contains(button) {
+            return .white
+        } else if ["C", "±", "%"].contains(button) {
+            return Color(red: 0.7, green: 0.95, blue: 1.0)
+        }
+        return .white.opacity(0.95)
+    }
+
+    func textShadowColor(_ button: String) -> Color {
+        if ["÷", "×", "-", "+", "="].contains(button) {
+            return Color.orange.opacity(0.4)
+        } else if ["C", "±", "%"].contains(button) {
+            return Color.cyan.opacity(0.4)
+        }
+        return .clear
+    }
+
+    // Calculator Logic
+    func buttonTapped(_ button: String) {
+        switch button {
+        case "C":
+            display = "0"
+            previousNumber = 0
+            operation = nil
+            typingNewNumber = true
+        case "±":
+            if let value = Double(display) {
+                display = formatResult(value * -1)
+            }
+        case "%":
+            if let value = Double(display) {
+                display = formatResult(value / 100)
+            }
+        case "÷", "×", "-", "+":
+            previousNumber = Double(display) ?? 0
+            operation = button
+            typingNewNumber = true
+        case "=":
+            if let op = operation {
+                let currentNumber = Double(display) ?? 0
+                var result: Double = 0
+                switch op {
+                case "+": result = previousNumber + currentNumber
+                case "-": result = previousNumber - currentNumber
+                case "×": result = previousNumber * currentNumber
+                case "÷": result = currentNumber == 0 ? 0 : previousNumber / currentNumber
+                default: break
+                }
+                display = formatResult(result)
+                operation = nil
+                typingNewNumber = true
+            }
+        case ".":
+            if typingNewNumber {
+                display = "0."
+                typingNewNumber = false
+            } else if !display.contains(".") {
+                display += "."
+            }
+        default:
+            if typingNewNumber || display == "0" {
+                display = button
+                typingNewNumber = false
+            } else {
+                display += button
+            }
+        }
+    }
+
+    func formatResult(_ value: Double) -> String {
+        if value.truncatingRemainder(dividingBy: 1) == 0 {
+            return String(format: "%.0f", value)
+        }
+        return String(value)
+    }
+
+    func triggerHaptic() {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.prepare()
+        generator.impactOccurred()
+    }
+
+    func triggerHapticNotification() {
+        let generator = UINotificationFeedbackGenerator()
+        generator.prepare()
+        generator.notificationOccurred(.success)
+    }
+}
